@@ -83,10 +83,12 @@ Run:
 make proto-gen
 ```
 
-This installs the Go and Python gRPC/protobuf tooling, then generates code into:
+This installs pinned Go and Python gRPC/protobuf tooling, generates code into:
 
 - `go/gen/`
 - `python/src/catalog/v1/`
+
+It also updates `go/go.mod` and `go/go.sum` with the pinned Go runtime dependencies used by the generated files, so module-wide Go commands keep working after generation.
 
 Inspect the generated files briefly, but do not try to memorize them. Generated code is mostly machinery.
 
@@ -113,17 +115,9 @@ Guide me through Koan 1. Help me map the proto service and messages to the gener
 
 Goal: implement a unary RPC with explicit status semantics.
 
-First add the Go gRPC dependencies:
-
-```sh
-cd go
-go get google.golang.org/grpc google.golang.org/protobuf
-cd ..
-```
-
 Edit `go/internal/cataloggrpc/server.go`.
 
-The starter file is behind a `//go:build grpc` tag so the initial repo has no gRPC dependency. Once you add the real server and dependencies, either remove that build tag or continue running the server with `-tags grpc`. For the simplest self-guided path, remove the tag during this koan.
+The starter file is behind a `//go:build grpc` tag so the initial repo has no gRPC dependency. `make proto-gen` added the generated-code dependencies in Koan 1. Once you add the real server, either remove that build tag or continue running the server with `-tags grpc`. For the simplest self-guided path, remove the tag during this koan.
 
 Tasks:
 
@@ -272,16 +266,16 @@ Stop the Go server, then run the Python command again.
 Expected learning:
 
 - This is not `NOT_FOUND`.
-- The failure is transport-level.
-- The client timeout controls how long you wait.
+- The failure is transport-level, usually `UNAVAILABLE`.
+- On loopback, connection refused normally fails fast. The client timeout is only the maximum wait, not a guarantee that every failure waits that long.
 
 Experiment 3: tiny timeout.
 
-Temporarily lower the Python client timeout to something unrealistic, such as `timeout=0.000001`, then run the Python command again.
+Start the Go server again. Temporarily lower the Python client timeout to something unrealistic, such as `timeout=0.000001`, then run the Python command again.
 
 Expected learning:
 
-- Deadline failures have their own status.
+- Deadline failures have their own status, usually `DEADLINE_EXCEEDED`.
 - A timeout is a caller policy, not just a server behavior.
 
 Experiment 4: request context.

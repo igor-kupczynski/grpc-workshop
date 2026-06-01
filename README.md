@@ -35,7 +35,7 @@ Use AGENTS.md and docs/koans.md. Tutor me through this gRPC workshop one koan at
 
 ## Prerequisites
 
-- Go 1.22 or newer.
+- Go 1.25 or newer.
 - Python 3.11 or newer.
 - `make`.
 - Internet access when running `make proto-gen`, because it installs gRPC/protobuf generator dependencies.
