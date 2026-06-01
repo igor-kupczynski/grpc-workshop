@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package catalog.v1;
+
+option go_package = "github.com/igor-kupczynski/grpc-workshop/go/gen/catalog/v1;catalogv1";
+
+// CatalogService is the first bridge between the Python catalog app and
+// the Go checkout app. Start with unary RPCs before reaching for streaming.
+service CatalogService {
+  rpc GetProduct(GetProductRequest) returns (GetProductResponse);
+}
+
+message GetProductRequest {
+  string sku = 1;
+}
+
+message GetProductResponse {
+  Product product = 1;
+}
+
+message Product {
+  string sku = 1;
+  string name = 2;
+  int32 unit_price_cents = 3;
+}
