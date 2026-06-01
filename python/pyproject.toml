@@ -1,7 +1,7 @@
 [project]
-name = "grpc-workshop-catalog"
+name = "grpc-workshop-checkout"
 version = "0.1.0"
-description = "Python catalog app for a hands-on gRPC workshop."
+description = "Python checkout app for a hands-on gRPC workshop."
 requires-python = ">=3.11"
 dependencies = []
 

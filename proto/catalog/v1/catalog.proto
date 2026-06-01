@@ -4,8 +4,8 @@ package catalog.v1;
 
 option go_package = "github.com/igor-kupczynski/grpc-workshop/go/gen/catalog/v1;catalogv1";
 
-// CatalogService is the first bridge between the Python catalog app and
-// the Go checkout app. Start with unary RPCs before reaching for streaming.
+// CatalogService is the first bridge between the Go catalog app and
+// the Python checkout app. Start with unary RPCs before reaching for streaming.
 service CatalogService {
   rpc GetProduct(GetProductRequest) returns (GetProductResponse);
 }

@@ -1,16 +1,50 @@
-# gRPC Workshop: Python Catalog, Go Checkout
+# gRPC Workshop: Go Catalog, Python Checkout
 
-This repo is a 1-hour hands-on workshop for getting a practical feel for gRPC. It assumes you already know HTTP/JSON well and have basic Go and Python comfort.
+This repo is an LLM-guided, hands-on workshop for getting a practical feel for gRPC. It assumes you already know HTTP/JSON well and have basic Go and Python comfort.
 
-The starting apps are independent:
+The starting apps are intentionally independent:
 
-- `python/` is a product catalog CLI backed by local in-memory data.
-- `go/` is a checkout CLI backed by its own local in-memory catalog.
-- `proto/` contains the contract that will eventually make the Go app talk to the Python app.
+- `go/` is a product catalog CLI backed by local in-memory data.
+- `python/` is a checkout CLI backed by its own local in-memory catalog.
+- `proto/` contains the contract that will make the Python app talk to the Go app.
 
-By the end, the Python app should be a gRPC server and the Go app should be a gRPC client.
+By the end, the Go app should be a gRPC server and the Python app should be a gRPC client. The Python checkout logic should stay behind the same price lookup boundary.
+
+## How To Use This Repo
+
+Start with the koans in `docs/koans.md`. They are the participant guide and contain the full exercise flow, concept checkpoints, commands, and prompts for an AI tutor.
+
+Use this README as the setup and course map:
+
+1. Run the baseline commands below.
+2. Open `docs/koans.md`.
+3. Work through Koans 0-4 in order.
+4. Treat Koan 5 as optional after the core lab.
+
+## Use An LLM Tutor
+
+Run this repo in an editor together with an LLM coding agent, such as Cursor, Claude Code, or another agent harness that can read files, edit code, and run commands in the same workspace. The agent is part of the learning environment: it should guide you through the koans, ask you to inspect code, give hints, and verify changes with you.
+
+Do not use the agent as a paste-in answer machine. Keep the editor, terminal, and LLM open side by side, and ask the agent to tutor you one step at a time.
+
+A good opening prompt is:
+
+```text
+Use AGENTS.md and docs/koans.md. Tutor me through this gRPC workshop one koan at a time. Ask me to inspect files and predict behavior before editing. Give hints first, then code only when I ask for it.
+```
+
+## Prerequisites
+
+- Go 1.22 or newer.
+- Python 3.11 or newer.
+- `make`.
+- Internet access when running `make proto-gen`, because it installs gRPC/protobuf generator dependencies.
+
+You do not need a separately installed `protoc`. The workshop uses `grpc_tools.protoc` from Python.
 
 ## Quick Start
+
+From the repo root:
 
 ```sh
 make test
@@ -21,75 +55,37 @@ make run-go
 Useful direct commands:
 
 ```sh
-PYTHONPATH=python/src python3 -m catalog list
-PYTHONPATH=python/src python3 -m catalog get notebook
-cd go && go run ./cmd/checkout --sku notebook --qty 2
+cd go && go run ./cmd/catalog list
+cd go && go run ./cmd/catalog get notebook
+PYTHONPATH=python/src python3 -m checkout --sku notebook --qty 2
 ```
 
-## 1-Hour Session Plan
+Expected starting point:
 
-### 0-5 min: Baseline
+- Tests pass.
+- The Go CLI can list and fetch products.
+- The Python checkout CLI can price a checkout using local data.
+- No gRPC server or client has been implemented yet.
 
-Run the tests and both CLIs. The point is to know what behavior is local before changing any transport.
+## Course Shape
 
-Outcome: you can describe what each app owns today.
+The core lab takes about 60-90 minutes with an LLM tutor, depending on how much time you spend with the concept checkpoints.
 
-### 5-15 min: Contract First
+The core concepts are:
 
-Open `proto/catalog/v1/catalog.proto`, then run:
-
-```sh
-make proto-gen
-```
-
-Inspect the generated Python and Go code briefly.
-
-Outcome: you can point to the service, request, response, generated client, and generated server base.
-
-### 15-30 min: Python Server
-
-Implement `python/src/catalog/grpc_server.py` using the generated Python code and the existing `catalog.store` module.
-
-Outcome: `PYTHONPATH=python/src python3 -m catalog.grpc_server` starts a server on `127.0.0.1:50051`.
-
-### 30-45 min: Go Client
-
-Implement `go/internal/cataloggrpc/client.go` so it satisfies `checkout.PriceLookup`, then add a `--catalog-addr` flag to `go/cmd/checkout/main.go`.
-
-Outcome: the checkout command can use either local data or the Python gRPC server.
-
-### 45-55 min: Failure Modes
-
-Try unknown SKUs, a stopped server, and an aggressively tiny deadline.
-
-Outcome: you can feel the difference between app errors, gRPC statuses, and transport failures.
-
-### 55-60 min: Debrief
-
-Compare the final shape with HTTP/JSON:
-
-- The proto file is the shared contract and codegen source.
-- RPC methods are strongly typed function-shaped operations.
-- Deadlines and status codes are part of the normal programming model.
-- Generated clients and servers remove a lot of hand-written transport glue.
-
-## Koans
-
-The detailed exercises live in `docs/koans.md`.
-
-Suggested order:
-
-1. Baseline
-2. Contract First
-3. Python Becomes The Server
-4. Go Becomes The Client
-5. Failure Has A Shape
-6. Optional Stretch
+- Proto files define the shared contract.
+- Code generation creates client and server shapes in each language.
+- Unary RPCs feel like function calls, but deadlines make the network visible.
+- gRPC status codes cross service boundaries.
+- Application code should translate transport errors into domain errors at the boundary.
 
 ## Repo Notes
 
-This is public-repo friendly but intentionally unfinished. The initial state should build, run, and test without gRPC dependencies. The gRPC dependencies enter when you start `make proto-gen` and the client/server koans.
+This repo is intentionally unfinished. The initial state should build, run, and test without gRPC dependencies. The gRPC dependencies enter when you start `make proto-gen` and the client/server koans.
 
-Suggested public repo name: `grpc-workshop`.
+Generated files are ignored by git:
 
-The Go module path is set to `github.com/igor-kupczynski/grpc-workshop/go`.
+- `go/gen/`
+- `python/src/catalog/v1/`
+
+The Go module path is `github.com/igor-kupczynski/grpc-workshop/go`.

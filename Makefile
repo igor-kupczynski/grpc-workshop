@@ -1,8 +1,8 @@
 PYTHON ?= python3
 GO ?= go
 
-PYTHON_ARGS ?= list
-GO_ARGS ?= --sku notebook --qty 2
+PYTHON_ARGS ?= --sku notebook --qty 2
+GO_ARGS ?= list
 
 .PHONY: test test-go test-python run-go run-python proto-gen clean
 
@@ -15,10 +15,10 @@ test-python:
 	PYTHONPATH=python/src $(PYTHON) -m unittest discover -s python/tests -v
 
 run-go:
-	cd go && $(GO) run ./cmd/checkout $(GO_ARGS)
+	cd go && $(GO) run ./cmd/catalog $(GO_ARGS)
 
 run-python:
-	PYTHONPATH=python/src $(PYTHON) -m catalog $(PYTHON_ARGS)
+	PYTHONPATH=python/src $(PYTHON) -m checkout $(PYTHON_ARGS)
 
 proto-gen:
 	cd go && $(GO) install google.golang.org/protobuf/cmd/protoc-gen-go@latest

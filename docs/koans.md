@@ -1,6 +1,28 @@
 # gRPC Workshop Koans
 
-The starting point is intentionally boring: one Python CLI catalog and one Go CLI checkout. The "aha" moment comes from replacing the Go app's local product lookup with a network call to the Python app without changing checkout business logic.
+These koans are the main course material. They are written for an LLM-guided lab where an agent acts as your tutor inside the same editor workspace.
+
+The starting point is intentionally boring: one Go CLI catalog and one Python CLI checkout. The "aha" moment comes from replacing the Python app's local product lookup with a network call to the Go app without changing checkout business logic.
+
+Keep your editor, terminal, and LLM agent open together. Ask for hints before asking for code. The best learning loop is: inspect, predict, edit, run, explain.
+
+## Course Goal
+
+By the end of Koan 4:
+
+- `proto/catalog/v1/catalog.proto` defines the shared API contract.
+- `go/internal/cataloggrpc/server.go` serves the Go catalog over gRPC.
+- `python/src/checkout/cataloggrpc.py` implements the existing checkout lookup boundary through gRPC.
+- `python/src/checkout/__main__.py` can use either local catalog data or the Go gRPC server.
+- You can distinguish domain errors, gRPC status errors, deadlines, and transport failures.
+
+## Tutor Prompt
+
+Use this prompt with Cursor, Claude Code, or another coding agent:
+
+```text
+Use AGENTS.md and docs/koans.md. Tutor me through this gRPC workshop one koan at a time. Do not jump straight to the final solution. Ask me to inspect the relevant files, predict what should happen, make the smallest edit, and run the narrowest useful verification command.
+```
 
 ## Koan 0: Baseline
 
@@ -10,15 +32,35 @@ Run:
 
 ```sh
 make test
-make run-python
 make run-go
+make run-python
 ```
 
-Notice:
+Then inspect:
 
-- Python owns catalog data in `python/src/catalog/store.py`.
-- Go owns checkout logic in `go/internal/checkout/checkout.go`.
-- Go already depends on a `PriceLookup` interface. That is the future client boundary.
+- `go/internal/catalog/store.go`
+- `go/cmd/catalog/main.go`
+- `python/src/checkout/core.py`
+- `python/src/checkout/__main__.py`
+
+Concept checkpoint:
+
+- Go owns catalog data today.
+- Python owns checkout behavior today.
+- Python already depends on a price lookup boundary. That boundary is where the gRPC client will fit.
+- Nothing is remote yet. Both CLIs use local in-memory data.
+
+Questions:
+
+- What does the Go app know that the Python app currently duplicates?
+- Which Python code should remain unchanged when the catalog becomes remote?
+- What behavior should still work if no gRPC server is running?
+
+AI tutor prompt:
+
+```text
+Guide me through Koan 0. Ask me to identify the local data ownership and the Python price lookup boundary that will become the gRPC boundary.
+```
 
 ## Koan 1: Contract First
 
@@ -26,113 +68,270 @@ Goal: feel that gRPC starts with an IDL, not handler URLs.
 
 Open `proto/catalog/v1/catalog.proto`.
 
-Tasks:
+Read it before generating anything. Identify:
 
-- Read the package, service, request, response, and message definitions.
-- Run `make proto-gen`.
-- Inspect the generated Python and Go files, but do not try to memorize them.
-- Answer: which generated type feels like the HTTP client, and which generated type feels like a server router?
-
-Things to notice:
-
-- Field numbers are the wire contract. Names help humans and generated APIs.
-- The service definition creates both client and server shapes.
-- Generated code is noisy because it handles serialization, framing, and compatibility.
-
-## Koan 2: Python Becomes The Server
-
-Goal: implement a unary RPC with explicit status semantics.
-
-Edit `python/src/catalog/grpc_server.py`.
-
-Tasks:
-
-- Import `grpc`, `concurrent.futures`, `catalog.store`, and generated modules under `catalog.v1`.
-- Implement the generated servicer base class.
-- In `GetProduct`, call `store.get_product(request.sku)`.
-- Return `GetProductResponse(product=Product(...))` on success.
-- Convert `store.ProductNotFound` into `grpc.StatusCode.NOT_FOUND`.
-- Start a gRPC server on `127.0.0.1:50051`.
-
-Shape to aim for:
-
-```python
-class CatalogService(...Servicer):
-    def GetProduct(self, request, context):
-        ...
-```
+- The protobuf package.
+- The Go package option.
+- The `CatalogService` service.
+- The `GetProduct` RPC.
+- The request, response, and product messages.
+- The field numbers.
 
 Run:
 
 ```sh
-PYTHONPATH=python/src python3 -m catalog.grpc_server
+make proto-gen
 ```
 
-Things to notice:
+This installs the Go and Python gRPC/protobuf tooling, then generates code into:
 
-- There is no route string in the handler. The method name comes from the proto.
-- Errors are status codes plus optional details, not arbitrary JSON envelopes.
-- The server is reusable from any generated client, not just Go.
+- `go/gen/`
+- `python/src/catalog/v1/`
 
-## Koan 3: Go Becomes The Client
+Inspect the generated files briefly, but do not try to memorize them. Generated code is mostly machinery.
 
-Goal: replace local lookup with a gRPC-backed implementation of the same interface.
+Concept checkpoint:
 
-Edit `go/internal/cataloggrpc/client.go`.
+- The proto file is the shared contract, not documentation beside the contract.
+- Field numbers are part of the wire format. Names help humans and generated APIs.
+- The service definition creates a client shape and a server shape.
+- The same contract produces Go server hooks and Python client types.
+
+Questions:
+
+- Which generated Go type looks like the server interface you will implement?
+- Which generated Python type looks like the client you will call?
+- In HTTP/JSON terms, what replaces the route path and JSON schema?
+
+AI tutor prompt:
+
+```text
+Guide me through Koan 1. Help me map the proto service and messages to the generated Go and Python code, but do not ask me to memorize generated internals.
+```
+
+## Koan 2: Go Becomes The Server
+
+Goal: implement a unary RPC with explicit status semantics.
+
+First add the Go gRPC dependencies:
+
+```sh
+cd go
+go get google.golang.org/grpc google.golang.org/protobuf
+cd ..
+```
+
+Edit `go/internal/cataloggrpc/server.go`.
+
+The starter file is behind a `//go:build grpc` tag so the initial repo has no gRPC dependency. Once you add the real server and dependencies, either remove that build tag or continue running the server with `-tags grpc`. For the simplest self-guided path, remove the tag during this koan.
 
 Tasks:
 
-- Add generated Go imports from `gen/catalog/v1`.
-- Add a `Client` type that holds `catalogv1.CatalogServiceClient`.
-- Add a constructor that accepts a `grpc.ClientConnInterface`.
-- Implement `LookupProduct(ctx, sku)` so it satisfies `checkout.PriceLookup`.
-- Wrap each RPC in a short deadline, for example `500 * time.Millisecond`.
-- Translate `codes.NotFound` into `checkout.ErrProductNotFound`.
+- Import the generated Go package from `go/gen/catalog/v1`.
+- Implement the generated `CatalogServiceServer` interface.
+- In `GetProduct`, call `catalog.GetProduct(request.GetSku())`.
+- Return `GetProductResponse{Product: &catalogv1.Product{...}}` on success.
+- Convert `catalog.ErrProductNotFound` into `codes.NotFound`.
+- Start a gRPC server on `127.0.0.1:50051`.
+- Update `go/cmd/catalog-server/main.go` to call `cataloggrpc.Serve("127.0.0.1:50051")`.
 
-Then edit `go/cmd/checkout/main.go`.
+Shape to aim for:
+
+```go
+type Server struct {
+    catalogv1.UnimplementedCatalogServiceServer
+}
+
+func (s *Server) GetProduct(ctx context.Context, request *catalogv1.GetProductRequest) (*catalogv1.GetProductResponse, error) {
+    // ...
+}
+```
+
+The starter command in `go/cmd/catalog-server/main.go` is intentionally a placeholder. Replace it when `cataloggrpc.Serve` is implemented.
+
+Run the server:
+
+```sh
+cd go
+go run ./cmd/catalog-server
+```
+
+If you kept the build tag, run:
+
+```sh
+cd go
+go run -tags grpc ./cmd/catalog-server
+```
+
+Keep it running in one terminal for Koan 3.
+
+Concept checkpoint:
+
+- There is no route string in the handler. The method name comes from the proto.
+- The request and response are typed generated messages.
+- Application errors should become appropriate gRPC status codes at the service boundary.
+- `NOT_FOUND` is better than returning a successful response with an error-shaped payload.
+
+Questions:
+
+- Where does the Go implementation translate from domain model to protobuf message?
+- Why should `catalog.ErrProductNotFound` become `codes.NotFound` instead of an arbitrary error?
+- What would need to change if another language implemented the client?
+
+AI tutor prompt:
+
+```text
+Guide me through Koan 2. Give me hints for implementing the Go gRPC server and ask me to run the server when the edit is complete.
+```
+
+## Koan 3: Python Becomes The Client
+
+Goal: replace local lookup with a gRPC-backed implementation of the same checkout boundary.
+
+First install the Python gRPC dependencies:
+
+```sh
+python3 -m pip install -r python/requirements-grpc.txt
+```
+
+Edit `python/src/checkout/cataloggrpc.py`.
+
+Tasks:
+
+- Import `grpc`.
+- Import the generated modules from `catalog.v1`.
+- Add a `Client` type that connects to the Go server.
+- Implement `lookup_product(sku)` so it matches the existing checkout lookup boundary.
+- Wrap each RPC in a short timeout, for example `timeout=0.5`.
+- Translate `grpc.StatusCode.NOT_FOUND` into `checkout.ProductNotFound`.
+- Return other RPC errors with useful context.
+
+Then edit `python/src/checkout/__main__.py`.
 
 Tasks:
 
 - Add a `--catalog-addr` flag.
-- If the flag is empty, keep using `checkout.NewLocalCatalog()`.
-- If the flag is set, dial the Python server with insecure local credentials and use the gRPC client.
+- If the flag is empty, keep using `checkout.LocalCatalog()`.
+- If the flag is set, use `checkout.cataloggrpc.Client`.
+- Keep the checkout business logic in `python/src/checkout/core.py` unchanged.
 
-Run:
+Run the Go server in one terminal:
 
 ```sh
 cd go
-go get google.golang.org/grpc google.golang.org/grpc/credentials/insecure google.golang.org/protobuf
-go run -tags grpc ./cmd/checkout --catalog-addr 127.0.0.1:50051 --sku notebook --qty 2
+go run ./cmd/catalog-server
 ```
 
-Things to notice:
+Run the Python checkout in another terminal:
 
-- Business logic stays behind `checkout.PriceLookup`.
-- The generated client method looks like a function call, but deadlines make the network visible.
-- gRPC status codes deserve translation at service boundaries.
+```sh
+PYTHONPATH=python/src python3 -m checkout --catalog-addr 127.0.0.1:50051 --sku notebook --qty 2
+```
+
+Concept checkpoint:
+
+- The generated client method looks like a function call, but it is still a network call.
+- Timeouts are part of normal gRPC client code.
+- gRPC status codes should usually be translated at service boundaries.
+- The checkout code does not need to know whether prices came from memory or the network.
+
+Questions:
+
+- Where does Python translate from protobuf message to checkout domain type?
+- Which module owns transport concerns, and which module owns checkout behavior?
+- Why should local checkout still work without `--catalog-addr`?
+
+AI tutor prompt:
+
+```text
+Guide me through Koan 3. Help me implement the Python gRPC client behind the existing price lookup boundary, then wire it into the CLI without changing checkout business logic.
+```
 
 ## Koan 4: Failure Has A Shape
 
-Goal: build intuition for the runtime behavior that HTTP/JSON often hides in conventions.
+Goal: build intuition for runtime behavior that HTTP/JSON often hides in conventions.
 
-Experiments:
+Run these experiments after Koans 2 and 3 are working.
 
-- Ask for an unknown SKU. Confirm Python returns `NOT_FOUND` and Go reports a checkout-domain error.
-- Stop the Python server and run the Go command again. Observe connection failure wording.
-- Lower the client deadline to `1 * time.Nanosecond`. Observe `DEADLINE_EXCEEDED`.
-- Add a print/log of gRPC metadata or peer address on the Python side.
+Experiment 1: unknown SKU.
+
+```sh
+PYTHONPATH=python/src python3 -m checkout --catalog-addr 127.0.0.1:50051 --sku missing --qty 1
+```
+
+Expected learning:
+
+- Go should return `NOT_FOUND`.
+- Python should translate that into `checkout.ProductNotFound`.
+- The CLI should print a checkout-domain error, not a protobuf object.
+
+Experiment 2: stopped server.
+
+Stop the Go server, then run the Python command again.
+
+Expected learning:
+
+- This is not `NOT_FOUND`.
+- The failure is transport-level.
+- The client timeout controls how long you wait.
+
+Experiment 3: tiny timeout.
+
+Temporarily lower the Python client timeout to something unrealistic, such as `timeout=0.000001`, then run the Python command again.
+
+Expected learning:
+
+- Deadline failures have their own status.
+- A timeout is a caller policy, not just a server behavior.
+
+Experiment 4: request context.
+
+Optionally add a small print/log on the Go side for peer information or incoming metadata.
+
+Expected learning:
+
+- gRPC carries request context beyond the request message.
+- Metadata is useful, but it should not replace typed request fields for business data.
+
+Concept checkpoint:
+
+- Domain errors belong in domain language inside the application.
+- gRPC status codes belong at the service boundary.
+- Transport failures, deadlines, and application `NOT_FOUND` are different events.
+- Retry policy belongs near the client/caller, not hidden in checkout business logic.
 
 Questions:
 
 - Which errors should cross the proto boundary as gRPC statuses?
 - Which errors should become app-domain errors immediately?
-- Where would retries belong?
+- Where would retries belong in this repo?
+
+AI tutor prompt:
+
+```text
+Guide me through Koan 4. Ask me to run each failure experiment, classify the error, and explain where translation should happen.
+```
 
 ## Koan 5: Optional Stretch
 
-Pick one if time remains:
+Do this only after the core path works.
+
+Pick one:
 
 - Add `ListProducts` as a server-streaming RPC and compare it with paginated JSON.
 - Add `currency_code = 4` to `Product`, regenerate, and watch how both languages change.
-- Add request metadata like `x-workshop-user` and read it in Python.
+- Add request metadata like `x-workshop-user` from Python and read it in Go.
 - Enable server reflection and query the service with `grpcurl`.
+
+Stretch concept checkpoint:
+
+- Streaming changes the call shape, not just the response type.
+- Adding fields is usually compatible when field numbers are managed carefully.
+- Metadata is request context, not the main resource schema.
+- Reflection helps tooling discover services at runtime.
+
+AI tutor prompt:
+
+```text
+I finished the core gRPC workshop. Help me choose one optional stretch that reinforces the concept I understand least.
+```
