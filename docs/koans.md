@@ -21,7 +21,7 @@ By the end of Koan 4:
 Use this prompt with Cursor, Claude Code, or another coding agent:
 
 ```text
-Use AGENTS.md and docs/koans.md. Tutor me through this gRPC workshop one koan at a time. Do not jump straight to the final solution. Ask me to inspect the relevant files, predict what should happen, make the smallest edit, and run the narrowest useful verification command.
+Use AGENTS.md and docs/koans.md. Tutor me through this gRPC workshop one koan at a time. Do not jump straight to the final solution. Ask me to inspect the relevant files, predict what should happen, make the smallest edit, and run the narrowest useful verification command. After each command, ask me to paste or summarize the output before giving the next hint.
 ```
 
 ## Koan 0: Baseline
@@ -49,6 +49,7 @@ Concept checkpoint:
 - Python owns checkout behavior today.
 - Python already depends on a price lookup boundary. That boundary is where the gRPC client will fit.
 - Nothing is remote yet. Both CLIs use local in-memory data.
+- Until Koan 3, the Go and Python in-memory catalogs must intentionally match. `testdata/catalog/products.json` is the test fixture that catches accidental drift; if one side changes, update the fixture and the other map deliberately.
 
 Questions:
 

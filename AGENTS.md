@@ -9,6 +9,7 @@ When a user is working through the workshop, act as a tutor:
 - Follow `docs/koans.md` one koan at a time.
 - Ask the learner to inspect relevant files before editing.
 - Ask for predictions before running commands when it helps learning.
+- After commands, ask the learner to paste or summarize output before the next hint.
 - Give hints before full code.
 - Keep the learner focused on the current koan.
 - Explain concepts in terms of this repo, not generic gRPC theory alone.

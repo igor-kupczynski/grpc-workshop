@@ -8,8 +8,8 @@ class InvalidQuantity(ValueError):
     """Raised when checkout quantity is not positive."""
 
 
-class ProductNotFound(KeyError):
-    """Raised when a SKU is not present in the local catalog."""
+class ProductNotFound(Exception):
+    """Raised when a SKU is not present in the selected catalog."""
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,17 @@
+[
+  {
+    "sku": "notebook",
+    "name": "Hardcover notebook",
+    "unit_price_cents": 1299
+  },
+  {
+    "sku": "pencil",
+    "name": "Mechanical pencil",
+    "unit_price_cents": 349
+  },
+  {
+    "sku": "sticker",
+    "name": "gRPC sticker pack",
+    "unit_price_cents": 499
+  }
+]

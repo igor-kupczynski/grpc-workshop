@@ -1,9 +1,50 @@
 package catalog
 
 import (
+	"encoding/json"
 	"errors"
+	"os"
+	"path/filepath"
+	"reflect"
 	"testing"
 )
+
+type fixtureProduct struct {
+	SKU            string `json:"sku"`
+	Name           string `json:"name"`
+	UnitPriceCents int    `json:"unit_price_cents"`
+}
+
+func loadProductFixture(t *testing.T) []Product {
+	t.Helper()
+
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "testdata", "catalog", "products.json"))
+	if err != nil {
+		t.Fatalf("read product fixture: %v", err)
+	}
+
+	var fixture []fixtureProduct
+	if err := json.Unmarshal(data, &fixture); err != nil {
+		t.Fatalf("decode product fixture: %v", err)
+	}
+
+	products := make([]Product, 0, len(fixture))
+	for _, product := range fixture {
+		products = append(products, Product{
+			SKU:            product.SKU,
+			Name:           product.Name,
+			UnitPriceCents: product.UnitPriceCents,
+		})
+	}
+
+	return products
+}
+
+func TestProductsMatchSharedFixture(t *testing.T) {
+	if got, want := ListProducts(), loadProductFixture(t); !reflect.DeepEqual(got, want) {
+		t.Fatalf("ListProducts() = %#v, want shared fixture %#v", got, want)
+	}
+}
 
 func TestGetProductNormalizesSKU(t *testing.T) {
 	product, err := GetProduct(" NOTEBOOK ")
