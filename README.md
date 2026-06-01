@@ -16,10 +16,11 @@ Start with the koans in `docs/koans.md`. They are the participant guide and cont
 
 Use this README as the setup and course map:
 
-1. Run the baseline commands below.
-2. Open `docs/koans.md`.
-3. Work through Koans 0-4 in order.
-4. Treat Koan 5 as optional after the core lab.
+1. Create a workshop branch (see below).
+2. Run the baseline commands below.
+3. Open `docs/koans.md`.
+4. Work through Koans 0-4 in order.
+5. Treat Koan 5 as optional after the core lab.
 
 ## Use An LLM Tutor
 
@@ -42,6 +43,16 @@ Use AGENTS.md and docs/koans.md. Tutor me through this gRPC workshop one koan at
 - Internet access when running `make proto-gen`, because it installs gRPC/protobuf generator dependencies.
 
 You do not need a separately installed `protoc`. The workshop uses `grpc_tools.protoc` through `uv`.
+
+## Workshop branch
+
+After cloning, create a branch for your edits so `main` stays close to the starting lab state:
+
+```sh
+git checkout -b workshop
+```
+
+Use any branch name you like; `workshop` is just a simple default.
 
 ## Quick Start
 
