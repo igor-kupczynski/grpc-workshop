@@ -50,7 +50,7 @@ make run-go
 make run-python
 make proto-gen
 cd go && go run ./cmd/catalog-server
-PYTHONPATH=python/src python3 -m checkout --catalog-addr 127.0.0.1:50051 --sku notebook --qty 2
+PYTHONPATH=python/src uv run --project python --extra grpc python -m checkout --catalog-addr 127.0.0.1:50051 --sku notebook --qty 2
 ```
 
 If the Go gRPC server keeps the `//go:build grpc` tag, use:

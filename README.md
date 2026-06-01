@@ -37,10 +37,11 @@ Use AGENTS.md and docs/koans.md. Tutor me through this gRPC workshop one koan at
 
 - Go 1.25 or newer.
 - Python 3.11 or newer.
+- `uv`.
 - `make`.
 - Internet access when running `make proto-gen`, because it installs gRPC/protobuf generator dependencies.
 
-You do not need a separately installed `protoc`. The workshop uses `grpc_tools.protoc` from Python.
+You do not need a separately installed `protoc`. The workshop uses `grpc_tools.protoc` through `uv`.
 
 ## Quick Start
 
@@ -57,7 +58,7 @@ Useful direct commands:
 ```sh
 cd go && go run ./cmd/catalog list
 cd go && go run ./cmd/catalog get notebook
-PYTHONPATH=python/src python3 -m checkout --sku notebook --qty 2
+PYTHONPATH=python/src uv run --project python python -m checkout --sku notebook --qty 2
 ```
 
 Expected starting point:
@@ -81,7 +82,7 @@ The core concepts are:
 
 ## Repo Notes
 
-This repo is intentionally unfinished. The initial state should build, run, and test without gRPC dependencies. The gRPC dependencies enter when you start `make proto-gen` and the client/server koans.
+This repo is intentionally unfinished. The initial state should build, run, and test without gRPC dependencies. Python environments and dependencies are managed with `uv` and locked in `python/uv.lock`. The gRPC dependencies enter when you start `make proto-gen` and the client/server koans.
 
 Generated files are ignored by git:
 

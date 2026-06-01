@@ -83,7 +83,7 @@ Run:
 make proto-gen
 ```
 
-This installs pinned Go and Python gRPC/protobuf tooling, generates code into:
+This installs pinned Go gRPC/protobuf tooling, uses `uv` to run the pinned Python gRPC/protobuf tooling, and generates code into:
 
 - `go/gen/`
 - `python/src/catalog/v1/`
@@ -182,11 +182,7 @@ Guide me through Koan 2. Give me hints for implementing the Go gRPC server and a
 
 Goal: replace local lookup with a gRPC-backed implementation of the same checkout boundary.
 
-First install the Python gRPC dependencies:
-
-```sh
-python3 -m pip install -r python/requirements-grpc.txt
-```
+The Python gRPC dependencies are declared in `python/pyproject.toml`. `uv` installs them automatically when you run `make proto-gen` or any direct command with `--extra grpc`.
 
 Edit `python/src/checkout/cataloggrpc.py`.
 
@@ -219,7 +215,7 @@ go run ./cmd/catalog-server
 Run the Python checkout in another terminal:
 
 ```sh
-PYTHONPATH=python/src python3 -m checkout --catalog-addr 127.0.0.1:50051 --sku notebook --qty 2
+PYTHONPATH=python/src uv run --project python --extra grpc python -m checkout --catalog-addr 127.0.0.1:50051 --sku notebook --qty 2
 ```
 
 Concept checkpoint:
@@ -250,7 +246,7 @@ Run these experiments after Koans 2 and 3 are working.
 Experiment 1: unknown SKU.
 
 ```sh
-PYTHONPATH=python/src python3 -m checkout --catalog-addr 127.0.0.1:50051 --sku missing --qty 1
+PYTHONPATH=python/src uv run --project python --extra grpc python -m checkout --catalog-addr 127.0.0.1:50051 --sku missing --qty 1
 ```
 
 Expected learning:
