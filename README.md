@@ -20,7 +20,7 @@ Use this README as the setup and course map:
 2. Run the baseline commands below.
 3. Open `docs/koans.md`.
 4. Work through Koans 0-4 in order.
-5. Treat Koan 5 as optional after the core lab.
+5. Use Koans 5-8 as an advanced track for gRPC tooling, streams, reconnects, and in-process tests.
 
 ## Use An LLM Tutor
 
@@ -92,6 +92,8 @@ The core concepts are:
 - Unary RPCs feel like function calls, but deadlines make the network visible.
 - gRPC status codes cross service boundaries.
 - Application code should translate transport errors into domain errors at the boundary.
+
+The advanced track takes another 30-45 minutes and focuses on production-shaped gRPC skills: inspecting services with [`grpcurl`](https://github.com/fullstorydev/grpcurl), enabling [gRPC reflection](https://grpc.io/docs/guides/reflection/) for tooling, and testing real generated clients and servers in-process with [`bufconn`](https://pkg.go.dev/google.golang.org/grpc/test/bufconn).
 
 ## Repo Notes
 

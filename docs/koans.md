@@ -315,26 +315,229 @@ AI tutor prompt:
 Guide me through Koan 4. Ask me to run each failure experiment, classify the error, and explain where translation should happen.
 ```
 
-## Koan 5: Optional Stretch
+## Advanced Track: Reconnecting Streams
 
-Do this only after the core path works.
+Do this only after Koans 0-4 are working. This track is optional and should take about 30-45 minutes with an LLM tutor.
 
-Pick one:
+Goal: move from "I can make a gRPC call" toward "I can operate, stream, reconnect, and test gRPC behavior."
 
-- Add `ListProducts` as a server-streaming RPC and compare it with paginated JSON.
-- Add `currency_code = 4` to `Product`, regenerate, and watch how both languages change.
-- Add request metadata like `x-workshop-user` from Python and read it in Go.
-- Enable server reflection and query the service with `grpcurl`.
+Advanced concept checkpoint:
 
-Stretch concept checkpoint:
+- `grpcurl` is the closest practical equivalent to `curl` for gRPC.
+- Reflection lets tools discover services at runtime. Without reflection, tools need local `.proto` files or descriptor sets.
+- Streams have lifecycles. A stream can end cleanly, be canceled, hit a deadline, or fail mid-flight.
+- Long-lived clients need to separate application intent from the current stream instance.
+- Reconnect code should resubscribe the active intent, not leak transport details into domain logic.
+- In-process gRPC tests can exercise real generated clients and servers without opening a TCP port.
 
-- Streaming changes the call shape, not just the response type.
-- Adding fields is usually compatible when field numbers are managed carefully.
-- Metadata is request context, not the main resource schema.
-- Reflection helps tooling discover services at runtime.
+## Koan 5: Curl For gRPC
+
+Goal: inspect and call a gRPC service from the command line without writing client code.
+
+Install `grpcurl` if you do not already have it. On macOS:
+
+```sh
+brew install grpcurl
+```
+
+Run the Go server in one terminal:
+
+```sh
+cd go
+go run ./cmd/catalog-server
+```
+
+If you kept the build tag, run:
+
+```sh
+cd go
+go run -tags grpc ./cmd/catalog-server
+```
+
+From the repo root, call the unary RPC using the local proto file:
+
+```sh
+grpcurl -plaintext \
+  -import-path proto \
+  -proto catalog/v1/catalog.proto \
+  -d '{"sku":"notebook"}' \
+  127.0.0.1:50051 \
+  catalog.v1.CatalogService/GetProduct
+```
+
+Then try an unknown SKU:
+
+```sh
+grpcurl -plaintext \
+  -import-path proto \
+  -proto catalog/v1/catalog.proto \
+  -d '{"sku":"missing"}' \
+  127.0.0.1:50051 \
+  catalog.v1.CatalogService/GetProduct
+```
+
+Optional reflection experiment:
+
+- In `go/internal/cataloggrpc/server.go`, enable server reflection by importing `google.golang.org/grpc/reflection` and registering it on the gRPC server.
+- Restart the server.
+- Run `grpcurl -plaintext 127.0.0.1:50051 list`.
+- Run `grpcurl -plaintext 127.0.0.1:50051 describe catalog.v1.CatalogService`.
+
+Concept checkpoint:
+
+- Plain `curl` is the wrong tool for normal gRPC requests because the wire format is protobuf over HTTP/2.
+- `grpcurl` accepts JSON input for humans, but it still needs the protobuf schema to encode the real request.
+- Reflection is an operational convenience, not a replacement for the proto contract.
+- The status you see from `grpcurl` should match the status your Python client translates in Koan 3.
+
+Questions:
+
+- What information did `grpcurl` need when reflection was not enabled?
+- Which parts of the response came from protobuf fields, and which parts came from gRPC status?
+- When would you prefer reflection, and when would you prefer passing local `.proto` files?
 
 AI tutor prompt:
 
 ```text
-I finished the core gRPC workshop. Help me choose one optional stretch that reinforces the concept I understand least.
+Guide me through Koan 5. Help me call the existing GetProduct RPC with grpcurl, then compare proto-file mode with reflection mode if I choose to enable reflection.
+```
+
+## Koan 6: Streaming Is A Lifecycle, Not A Response
+
+Goal: add one small server-streaming RPC and observe how a client consumes a stream.
+
+Edit `proto/catalog/v1/catalog.proto`.
+
+Tasks:
+
+- Add `rpc ListProducts(ListProductsRequest) returns (stream Product);`.
+- Add an empty `ListProductsRequest` message.
+- Run `make proto-gen`.
+- In `go/internal/cataloggrpc/server.go`, implement `ListProducts` by iterating over `catalog.ListProducts()` and calling `stream.Send(...)` once per product.
+- In `python/src/checkout/cataloggrpc.py`, add the smallest helper that calls `ListProducts` and iterates over the streamed responses.
+
+Try the stream with `grpcurl`:
+
+```sh
+grpcurl -plaintext \
+  -import-path proto \
+  -proto catalog/v1/catalog.proto \
+  -d '{}' \
+  127.0.0.1:50051 \
+  catalog.v1.CatalogService/ListProducts
+```
+
+Concept checkpoint:
+
+- A server-streaming RPC has one request and zero or more response messages.
+- The server decides when the stream is complete.
+- A clean end of stream is not the same as an error.
+- A streaming client usually has a loop around `Recv`, `for response in ...`, or the language-specific equivalent.
+- The stream should translate protobuf products at the gRPC boundary, not in checkout business logic.
+
+Questions:
+
+- Where does Go decide that the stream is finished?
+- How does Python know the stream ended normally?
+- What would change if the stream were long-lived instead of a finite product list?
+
+AI tutor prompt:
+
+```text
+Guide me through Koan 6. Help me add a small ListProducts server-streaming RPC, regenerate code, implement it on the Go server, and consume it from Python without changing checkout core logic.
+```
+
+## Koan 7: Reconnect And Resubscribe
+
+Goal: understand why reconnecting a stream is more than dialing again.
+
+Start from the `ListProducts` stream if you completed Koan 6. For a deeper version, sketch a `WatchProducts` stream where the client has an active set of SKUs it wants updates for.
+
+Design a tiny client-side wrapper around the stream:
+
+- Keep application intent in memory, for example the SKUs or request parameters the caller cares about.
+- Keep the current stream separate from that intent.
+- When `Recv` returns a retryable transport error, create a new stream.
+- After reconnecting, resend or replay the active intent before expecting new events.
+- Treat EOF, canceled context, and deadline exceeded as different outcomes.
+- Keep retries near the gRPC boundary. Do not hide retry policy inside `python/src/checkout/core.py`.
+
+If you implement the deeper version, keep it deliberately small:
+
+- One stream.
+- One map or set of active subscriptions.
+- One reconnect loop.
+- One timeout or backoff constant.
+- No generic framework.
+
+Concept checkpoint:
+
+- A stream instance is transport state. The caller's subscription intent is application state.
+- Reconnect code must avoid delivering events from a stale stream after a newer stream is active.
+- Retrying `Send` and retrying `Recv` are different failure paths.
+- Backoff prevents tight reconnect loops when a server is unavailable.
+- A close method should make the listener stop cleanly and should be safe to call more than once.
+
+Questions:
+
+- What state survives a reconnect?
+- What state should be discarded with the broken stream?
+- Which errors should stop the listener instead of reconnecting?
+- Where would you expose the retry budget to a caller?
+
+AI tutor prompt:
+
+```text
+Guide me through Koan 7. Help me design the smallest reconnect-and-resubscribe wrapper for a streaming catalog client, and keep the retry logic at the gRPC boundary instead of inside checkout business logic.
+```
+
+## Koan 8: Test The Stream Without A Network
+
+Goal: test streaming behavior through real generated gRPC clients and servers without opening a real port.
+
+Do this in Go with `google.golang.org/grpc/test/bufconn`.
+
+Tasks:
+
+- Create a small scripted test server that implements the catalog gRPC service.
+- Start a `grpc.Server` on a `bufconn.Listener`.
+- Dial it with `grpc.DialContext` and a custom context dialer that calls `listener.Dial()`.
+- Use the generated Go client to call the service under test.
+- Script one test where the first stream sends one product and then fails.
+- Assert that your client opens a second stream or returns the expected status, depending on the reconnect behavior you chose in Koan 7.
+
+Shape to aim for:
+
+```go
+listener := bufconn.Listen(1024 * 1024)
+server := grpc.NewServer()
+catalogv1.RegisterCatalogServiceServer(server, scriptedServer)
+
+conn, err := grpc.DialContext(
+    context.Background(),
+    "bufnet",
+    grpc.WithContextDialer(func(context.Context, string) (net.Conn, error) {
+        return listener.Dial()
+    }),
+    grpc.WithTransportCredentials(insecure.NewCredentials()),
+)
+```
+
+Concept checkpoint:
+
+- `bufconn` still uses gRPC clients, servers, generated types, metadata, status codes, and stream behavior.
+- The test is faster and less flaky than coordinating a real TCP port.
+- A scripted server lets you force failures that are hard to reproduce manually.
+- Test public behavior first. Avoid tests that only prove private implementation details.
+
+Questions:
+
+- What does `bufconn` remove from the test, and what does it preserve?
+- Which behavior should be asserted through the public client API?
+- How can the scripted server prove that resubscription happened?
+
+AI tutor prompt:
+
+```text
+Guide me through Koan 8. Help me write a small bufconn integration test that scripts a streaming failure and verifies the client behavior through generated gRPC clients and public APIs.
 ```
