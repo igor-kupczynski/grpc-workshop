@@ -28,11 +28,7 @@ Run this repo in an editor together with an LLM coding agent, such as Cursor, Cl
 
 Do not use the agent as a paste-in answer machine. Keep the editor, terminal, and LLM open side by side, and ask the agent to tutor you one step at a time.
 
-A good opening prompt is:
-
-```text
-Use AGENTS.md and docs/koans.md. Tutor me through this gRPC workshop one koan at a time. Ask me to inspect files and predict behavior before editing. Give hints first, then code only when I ask for it.
-```
+The canonical opening prompt lives in `docs/koans.md` under "Tutor Prompt". Start there so the prompt stays aligned with the exercise flow.
 
 ## Prerequisites
 
@@ -70,6 +66,12 @@ Useful direct commands:
 cd go && go run ./cmd/catalog list
 cd go && go run ./cmd/catalog get notebook
 PYTHONPATH=python/src uv run --project python python -m checkout --sku notebook --qty 2
+```
+
+The direct Python command above assumes you are at the repo root. If your terminal is already in `python/`, use this equivalent instead:
+
+```sh
+PYTHONPATH=src uv run python -m checkout --sku notebook --qty 2
 ```
 
 Expected starting point:

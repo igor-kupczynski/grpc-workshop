@@ -21,7 +21,17 @@ By the end of Koan 4:
 Use this prompt with Cursor, Claude Code, or another coding agent:
 
 ```text
-Use AGENTS.md and docs/koans.md. Tutor me through this gRPC workshop one koan at a time. Do not jump straight to the final solution. Ask me to inspect the relevant files, predict what should happen, make the smallest edit, and run the narrowest useful verification command. After each command, ask me to paste or summarize the output before giving the next hint.
+Use AGENTS.md and docs/koans.md. Tutor me through this gRPC workshop one koan at a time. Act as a tutor, not an autopilot: do not generate code or run commands unless I explicitly ask you to, or I have agreed to the next specific step. Ask me to inspect relevant files and predict behavior before editing. Give hints first, then code only when I ask for it. When it is time to change code, ask me to make the smallest useful edit and run the narrowest useful verification command. After each command, ask me to paste or summarize the output before giving the next hint.
+```
+
+## Command Location
+
+Unless a command says otherwise, run it from the repo root. Commands that include `uv run --project python` assume that location because `uv` needs to find `python/pyproject.toml`.
+
+If your terminal is already in `python/`, drop `--project python` and use `PYTHONPATH=src` instead:
+
+```sh
+PYTHONPATH=src uv run --extra grpc python -m checkout --catalog-addr 127.0.0.1:50051 --sku notebook --qty 2
 ```
 
 ## Koan 0: Baseline
@@ -213,7 +223,7 @@ cd go
 go run ./cmd/catalog-server
 ```
 
-Run the Python checkout in another terminal:
+From the repo root, run the Python checkout in another terminal:
 
 ```sh
 PYTHONPATH=python/src uv run --project python --extra grpc python -m checkout --catalog-addr 127.0.0.1:50051 --sku notebook --qty 2
@@ -245,6 +255,8 @@ Goal: build intuition for runtime behavior that HTTP/JSON often hides in convent
 Run these experiments after Koans 2 and 3 are working.
 
 Experiment 1: unknown SKU.
+
+From the repo root:
 
 ```sh
 PYTHONPATH=python/src uv run --project python --extra grpc python -m checkout --catalog-addr 127.0.0.1:50051 --sku missing --qty 1
