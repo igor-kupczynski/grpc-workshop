@@ -1,10 +1,10 @@
 # gRPC Workshop Koans
 
-These koans are the main course material. They are written for an LLM-guided lab where an agent acts as your tutor inside the same editor workspace.
+This file is the tutor's curriculum for the gRPC workshop. The learner reads only `README.md` and starts you with a short prompt; they do not open this file. Drive these koans for them, revealing each step yourself.
 
 The starting point is intentionally boring: one Go CLI catalog and one Python CLI checkout. The "aha" moment comes from replacing the Python app's local product lookup with a network call to the Go app without changing checkout business logic.
 
-Keep your editor, terminal, and LLM agent open together. Ask for hints before asking for code. The best learning loop is: inspect, predict, edit, run, explain.
+The best learning loop is: inspect, predict, edit, run, explain. See `AGENTS.md` for the full tutoring behavior (hint ladder, the no-autopilot rule, and reveal calibration).
 
 ## Course Goal
 
@@ -14,23 +14,20 @@ By the end of Koan 4:
 - `go/internal/cataloggrpc/server.go` serves the Go catalog over gRPC.
 - `python/src/checkout/cataloggrpc.py` implements the existing checkout lookup boundary through gRPC.
 - `python/src/checkout/__main__.py` can use either local catalog data or the Go gRPC server.
-- You can distinguish domain errors, gRPC status errors, deadlines, and transport failures.
+- The learner can distinguish domain errors, gRPC status errors, deadlines, and transport failures.
 
-## Tutor Prompt
+## How To Drive These Koans
 
-Use this prompt with Cursor, Claude Code, or another coding agent:
-
-```text
-Use AGENTS.md and docs/koans.md. Tutor me through this gRPC workshop one koan at a time. Act as a tutor, not an autopilot: do not generate code or run commands unless I explicitly ask you to, or I have agreed to the next specific step. Ask me to inspect relevant files and predict behavior before editing. Give hints first, then code only when I ask for it. When it is time to change code, ask me to make the smallest useful edit and run the narrowest useful verification command. After each command, ask me to paste or summarize the output before giving the next hint.
-```
-
-Note for the tutor: the `Tasks:` and `Shape to aim for:` blocks in each koan are tutor reference, not a script to read aloud. Use them to know where a koan is heading, but reveal their contents progressively per the hint ladder in `AGENTS.md`. The learner-facing `Goal:`, `Concept checkpoint:`, and `Questions:` are meant to be shared directly.
+- Work one step at a time in natural flow: advance to the next step or koan once the learner has run and explained the current one. There is no formal "ready for the next koan?" gate.
+- Default to starting at Koan 0. If the learner says they have done parts before, help them jump to the right koan after a quick prerequisite check (proto generated, Go server running, build-tag decision) so the target koan works.
+- The `Tasks:` and `Shape to aim for:` blocks are your reference, not a script to read aloud. Use them to know where a koan is heading, but reveal their contents progressively per the hint ladder in `AGENTS.md`.
+- Share the `Goal:`, `Concept checkpoint:`, and `Questions:` content with the learner directly.
 
 ## Command Location
 
 Unless a command says otherwise, run it from the repo root. Commands that include `uv run --project python` assume that location because `uv` needs to find `python/pyproject.toml`.
 
-If your terminal is already in `python/`, drop `--project python` and use `PYTHONPATH=src` instead:
+If the terminal is already in `python/`, drop `--project python` and use `PYTHONPATH=src` instead:
 
 ```sh
 PYTHONPATH=src uv run --extra grpc python -m checkout --catalog-addr 127.0.0.1:50051 --sku notebook --qty 2
@@ -40,7 +37,7 @@ PYTHONPATH=src uv run --extra grpc python -m checkout --catalog-addr 127.0.0.1:5
 
 Goal: know what is local before making it remote.
 
-Run:
+Have the learner run:
 
 ```sh
 make test
@@ -48,7 +45,7 @@ make run-go
 make run-python
 ```
 
-Then inspect:
+Then have them inspect:
 
 - `go/internal/catalog/store.go`
 - `go/cmd/catalog/main.go`
@@ -69,19 +66,13 @@ Questions:
 - Which Python code should remain unchanged when the catalog becomes remote?
 - What behavior should still work if no gRPC server is running?
 
-AI tutor prompt:
-
-```text
-Guide me through Koan 0. Ask me to identify the local data ownership and the Python price lookup boundary that will become the gRPC boundary.
-```
-
 ## Koan 1: Contract First
 
 Goal: feel that gRPC starts with an IDL, not handler URLs.
 
-Open `proto/catalog/v1/catalog.proto`.
+Ask the learner to open `proto/catalog/v1/catalog.proto`.
 
-Read it before generating anything. Identify:
+Have them read it before generating anything, and identify:
 
 - The protobuf package.
 - The Go package option.
@@ -90,7 +81,7 @@ Read it before generating anything. Identify:
 - The request, response, and product messages.
 - The field numbers.
 
-Run:
+Have the learner run:
 
 ```sh
 make proto-gen
@@ -103,7 +94,7 @@ This installs pinned Go gRPC/protobuf tooling, uses `uv` to run the pinned Pytho
 
 It also updates `go/go.mod` and `go/go.sum` with the pinned Go runtime dependencies used by the generated files, so module-wide Go commands keep working after generation.
 
-Inspect the generated files briefly, but do not try to memorize them. Generated code is mostly machinery.
+Have the learner inspect the generated files briefly, without trying to memorize them. Generated code is mostly machinery.
 
 Concept checkpoint:
 
@@ -118,19 +109,13 @@ Questions:
 - Which generated Python type looks like the client you will call?
 - In HTTP/JSON terms, what replaces the route path and JSON schema?
 
-AI tutor prompt:
-
-```text
-Guide me through Koan 1. Help me map the proto service and messages to the generated Go and Python code, but do not ask me to memorize generated internals.
-```
-
 ## Koan 2: Go Becomes The Server
 
 Goal: implement a unary RPC with explicit status semantics.
 
-Edit `go/internal/cataloggrpc/server.go`.
+Ask the learner to edit `go/internal/cataloggrpc/server.go`.
 
-The starter file is behind a `//go:build grpc` tag so the initial repo has no gRPC dependency. `make proto-gen` added the generated-code dependencies in Koan 1. Once you add the real server, either remove that build tag or continue running the server with `-tags grpc`. For the simplest self-guided path, remove the tag during this koan.
+The starter file is behind a `//go:build grpc` tag so the initial repo has no gRPC dependency. `make proto-gen` added the generated-code dependencies in Koan 1. Once the real server exists, either remove that build tag or keep running the server with `-tags grpc`. For the simplest self-guided path, have the learner remove the tag during this koan.
 
 Tasks:
 
@@ -154,23 +139,23 @@ func (s *Server) GetProduct(ctx context.Context, request *catalogv1.GetProductRe
 }
 ```
 
-The starter command in `go/cmd/catalog-server/main.go` is intentionally a placeholder. Replace it when `cataloggrpc.Serve` is implemented.
+The starter command in `go/cmd/catalog-server/main.go` is intentionally a placeholder. Replace it once `cataloggrpc.Serve` is implemented.
 
-Run the server:
+Have the learner run the server:
 
 ```sh
 cd go
 go run ./cmd/catalog-server
 ```
 
-If you kept the build tag, run:
+If they kept the build tag, run:
 
 ```sh
 cd go
 go run -tags grpc ./cmd/catalog-server
 ```
 
-Keep it running in one terminal for Koan 3.
+It should stay running in one terminal for Koan 3.
 
 Concept checkpoint:
 
@@ -185,19 +170,13 @@ Questions:
 - Why should `catalog.ErrProductNotFound` become `codes.NotFound` instead of an arbitrary error?
 - What would need to change if another language implemented the client?
 
-AI tutor prompt:
-
-```text
-Guide me through Koan 2. Give me hints for implementing the Go gRPC server and ask me to run the server when the edit is complete.
-```
-
 ## Koan 3: Python Becomes The Client
 
 Goal: replace local lookup with a gRPC-backed implementation of the same checkout boundary.
 
 The Python gRPC dependencies are declared in `python/pyproject.toml`. `uv` installs them automatically when you run `make proto-gen` or any direct command with `--extra grpc`.
 
-Edit `python/src/checkout/cataloggrpc.py`.
+Ask the learner to edit `python/src/checkout/cataloggrpc.py`.
 
 Tasks:
 
@@ -209,7 +188,7 @@ Tasks:
 - Translate `grpc.StatusCode.NOT_FOUND` into `checkout.ProductNotFound`.
 - Return other RPC errors with useful context.
 
-Then edit `python/src/checkout/__main__.py`.
+Then ask the learner to edit `python/src/checkout/__main__.py`.
 
 Tasks:
 
@@ -218,14 +197,14 @@ Tasks:
 - If the flag is set, use `checkout.cataloggrpc.Client`.
 - Keep the checkout business logic in `python/src/checkout/core.py` unchanged.
 
-Run the Go server in one terminal:
+Have the learner run the Go server in one terminal:
 
 ```sh
 cd go
 go run ./cmd/catalog-server
 ```
 
-From the repo root, run the Python checkout in another terminal:
+From the repo root, have the learner run the Python checkout in another terminal:
 
 ```sh
 PYTHONPATH=python/src uv run --project python --extra grpc python -m checkout --catalog-addr 127.0.0.1:50051 --sku notebook --qty 2
@@ -244,17 +223,11 @@ Questions:
 - Which module owns transport concerns, and which module owns checkout behavior?
 - Why should local checkout still work without `--catalog-addr`?
 
-AI tutor prompt:
-
-```text
-Guide me through Koan 3. Help me implement the Python gRPC client behind the existing price lookup boundary, then wire it into the CLI without changing checkout business logic.
-```
-
 ## Koan 4: Failure Has A Shape
 
 Goal: build intuition for runtime behavior that HTTP/JSON often hides in conventions.
 
-Run these experiments after Koans 2 and 3 are working.
+Run these experiments with the learner after Koans 2 and 3 are working.
 
 Experiment 1: unknown SKU.
 
@@ -272,7 +245,7 @@ Expected learning:
 
 Experiment 2: stopped server.
 
-Stop the Go server, then run the Python command again.
+Have the learner stop the Go server, then run the Python command again.
 
 Expected learning:
 
@@ -282,7 +255,7 @@ Expected learning:
 
 Experiment 3: tiny timeout.
 
-Start the Go server again. Temporarily lower the Python client timeout to something unrealistic, such as `timeout=0.000001`, then run the Python command again.
+Have the learner start the Go server again and temporarily lower the Python client timeout to something unrealistic, such as `timeout=0.000001`, then run the Python command again.
 
 Expected learning:
 
@@ -291,7 +264,7 @@ Expected learning:
 
 Experiment 4: request context.
 
-Optionally add a small print/log on the Go side for peer information or incoming metadata.
+Optionally have the learner add a small print/log on the Go side for peer information or incoming metadata.
 
 Expected learning:
 
@@ -310,12 +283,6 @@ Questions:
 - Which errors should cross the proto boundary as gRPC statuses?
 - Which errors should become app-domain errors immediately?
 - Where would retries belong in this repo?
-
-AI tutor prompt:
-
-```text
-Guide me through Koan 4. Ask me to run each failure experiment, classify the error, and explain where translation should happen.
-```
 
 ## Advanced Track: Reconnecting Streams
 
@@ -336,27 +303,27 @@ Advanced concept checkpoint:
 
 Goal: inspect and call a gRPC service from the command line without writing client code.
 
-Install `grpcurl` if you do not already have it. On macOS:
+Have the learner install `grpcurl` if they do not already have it. On macOS:
 
 ```sh
 brew install grpcurl
 ```
 
-Run the Go server in one terminal:
+Have the learner run the Go server in one terminal:
 
 ```sh
 cd go
 go run ./cmd/catalog-server
 ```
 
-If you kept the build tag, run:
+If they kept the build tag, run:
 
 ```sh
 cd go
 go run -tags grpc ./cmd/catalog-server
 ```
 
-From the repo root, call the unary RPC using the local proto file:
+From the repo root, have the learner call the unary RPC using the local proto file:
 
 ```sh
 grpcurl -plaintext \
@@ -367,7 +334,7 @@ grpcurl -plaintext \
   catalog.v1.CatalogService/GetProduct
 ```
 
-Then try an unknown SKU:
+Then have them try an unknown SKU:
 
 ```sh
 grpcurl -plaintext \
@@ -398,17 +365,11 @@ Questions:
 - Which parts of the response came from protobuf fields, and which parts came from gRPC status?
 - When would you prefer reflection, and when would you prefer passing local `.proto` files?
 
-AI tutor prompt:
-
-```text
-Guide me through Koan 5. Help me call the existing GetProduct RPC with grpcurl, then compare proto-file mode with reflection mode if I choose to enable reflection.
-```
-
 ## Koan 6: Streaming Is A Lifecycle, Not A Response
 
 Goal: add one small server-streaming RPC and observe how a client consumes a stream.
 
-Edit `proto/catalog/v1/catalog.proto`.
+Ask the learner to edit `proto/catalog/v1/catalog.proto`.
 
 Tasks:
 
@@ -418,7 +379,7 @@ Tasks:
 - In `go/internal/cataloggrpc/server.go`, implement `ListProducts` by iterating over `catalog.ListProducts()` and calling `stream.Send(...)` once per product.
 - In `python/src/checkout/cataloggrpc.py`, add the smallest helper that calls `ListProducts` and iterates over the streamed responses.
 
-Try the stream with `grpcurl`:
+Have the learner try the stream with `grpcurl`:
 
 ```sh
 grpcurl -plaintext \
@@ -443,19 +404,13 @@ Questions:
 - How does Python know the stream ended normally?
 - What would change if the stream were long-lived instead of a finite product list?
 
-AI tutor prompt:
-
-```text
-Guide me through Koan 6. Help me add a small ListProducts server-streaming RPC, regenerate code, implement it on the Go server, and consume it from Python without changing checkout core logic.
-```
-
 ## Koan 7: Reconnect And Resubscribe
 
 Goal: understand why reconnecting a stream is more than dialing again.
 
-Start from the `ListProducts` stream if you completed Koan 6. For a deeper version, sketch a `WatchProducts` stream where the client has an active set of SKUs it wants updates for.
+Start from the `ListProducts` stream if the learner completed Koan 6. For a deeper version, have them sketch a `WatchProducts` stream where the client has an active set of SKUs it wants updates for.
 
-Design a tiny client-side wrapper around the stream:
+Have the learner design a tiny client-side wrapper around the stream:
 
 - Keep application intent in memory, for example the SKUs or request parameters the caller cares about.
 - Keep the current stream separate from that intent.
@@ -464,7 +419,7 @@ Design a tiny client-side wrapper around the stream:
 - Treat EOF, canceled context, and deadline exceeded as different outcomes.
 - Keep retries near the gRPC boundary. Do not hide retry policy inside `python/src/checkout/core.py`.
 
-If you implement the deeper version, keep it deliberately small:
+If they implement the deeper version, keep it deliberately small:
 
 - One stream.
 - One map or set of active subscriptions.
@@ -487,17 +442,11 @@ Questions:
 - Which errors should stop the listener instead of reconnecting?
 - Where would you expose the retry budget to a caller?
 
-AI tutor prompt:
-
-```text
-Guide me through Koan 7. Help me design the smallest reconnect-and-resubscribe wrapper for a streaming catalog client, and keep the retry logic at the gRPC boundary instead of inside checkout business logic.
-```
-
 ## Koan 8: Test The Stream Without A Network
 
 Goal: test streaming behavior through real generated gRPC clients and servers without opening a real port.
 
-Do this in Go with `google.golang.org/grpc/test/bufconn`.
+Have the learner do this in Go with `google.golang.org/grpc/test/bufconn`.
 
 Tasks:
 
@@ -537,9 +486,3 @@ Questions:
 - What does `bufconn` remove from the test, and what does it preserve?
 - Which behavior should be asserted through the public client API?
 - How can the scripted server prove that resubscription happened?
-
-AI tutor prompt:
-
-```text
-Guide me through Koan 8. Help me write a small bufconn integration test that scripts a streaming failure and verifies the client behavior through generated gRPC clients and public APIs.
-```

@@ -10,25 +10,21 @@ The starting apps are intentionally independent:
 
 By the end, the Go app should be a gRPC server and the Python app should be a gRPC client. The Python checkout logic should stay behind the same price lookup boundary.
 
-## How To Use This Repo
+## Start Here
 
-Start with the koans in `docs/koans.md`. They are the participant guide and contain the full exercise flow, concept checkpoints, commands, and prompts for an AI tutor.
+This workshop is driven by an LLM tutor; you only read this README. Open the repo in an editor with an LLM coding agent (Cursor, Claude Code, or similar) that can read files, edit code, and run commands in this workspace. First create a workshop branch (any name) so `main` stays at the starting state:
 
-Use this README as the setup and course map:
+```sh
+git checkout -b workshop
+```
 
-1. Create a workshop branch (see below).
-2. Run the baseline commands below.
-3. Open `docs/koans.md`.
-4. Work through Koans 0-4 in order.
-5. Use Koans 5-8 as an advanced track for gRPC tooling, streams, reconnects, and in-process tests.
+Then paste this prompt:
 
-## Use An LLM Tutor
+```text
+Be my tutor for this gRPC workshop. Follow AGENTS.md and docs/koans.md. Start me at the beginning, or help me jump ahead if I've already done parts.
+```
 
-Run this repo in an editor together with an LLM coding agent, such as Cursor, Claude Code, or another agent harness that can read files, edit code, and run commands in the same workspace. The agent is part of the learning environment: it should guide you through the koans, ask you to inspect code, give hints, and verify changes with you.
-
-Do not use the agent as a paste-in answer machine. Keep the editor, terminal, and LLM open side by side, and ask the agent to tutor you one step at a time.
-
-The canonical opening prompt lives in `docs/koans.md` under "Tutor Prompt". Start there so the prompt stays aligned with the exercise flow.
+The tutor drives from there, one step at a time: it asks you to inspect code, predict behavior, and make the edits yourself, giving hints before code. Keep the editor, terminal, and agent side by side, and let it tutor you rather than dump the final solution. You never need to open `docs/koans.md` or `AGENTS.md`; those are the tutor's curriculum and behavior.
 
 ## Prerequisites
 
@@ -39,47 +35,6 @@ The canonical opening prompt lives in `docs/koans.md` under "Tutor Prompt". Star
 - Internet access when running `make proto-gen`, because it installs gRPC/protobuf generator dependencies.
 
 You do not need a separately installed `protoc`. The workshop uses `grpc_tools.protoc` through `uv`.
-
-## Workshop branch
-
-After cloning, create a branch for your edits so `main` stays close to the starting lab state:
-
-```sh
-git checkout -b workshop
-```
-
-Use any branch name you like; `workshop` is just a simple default.
-
-## Quick Start
-
-From the repo root:
-
-```sh
-make test
-make run-python
-make run-go
-```
-
-Useful direct commands:
-
-```sh
-cd go && go run ./cmd/catalog list
-cd go && go run ./cmd/catalog get notebook
-PYTHONPATH=python/src uv run --project python python -m checkout --sku notebook --qty 2
-```
-
-The direct Python command above assumes you are at the repo root. If your terminal is already in `python/`, use this equivalent instead:
-
-```sh
-PYTHONPATH=src uv run python -m checkout --sku notebook --qty 2
-```
-
-Expected starting point:
-
-- Tests pass.
-- The Go CLI can list and fetch products.
-- The Python checkout CLI can price a checkout using local data.
-- No gRPC server or client has been implemented yet.
 
 ## Course Shape
 
