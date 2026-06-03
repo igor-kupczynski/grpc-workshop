@@ -36,6 +36,19 @@ func (s *Server) GetProduct(ctx context.Context, request *catalogv1.GetProductRe
 	}, nil
 }
 
+func (s *Server) ListProducts(request *catalogv1.ListProductsRequest, stream catalogv1.CatalogService_ListProductsServer) error {
+	for _, product := range catalog.ListProducts() {
+		if err := stream.Send(&catalogv1.Product{
+			Sku:            product.SKU,
+			Name:           product.Name,
+			UnitPriceCents: int32(product.UnitPriceCents),
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func Serve(address string) error {
 	lis, err := net.Listen("tcp", address)
 	if err != nil {

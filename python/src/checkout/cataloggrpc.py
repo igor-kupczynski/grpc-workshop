@@ -18,7 +18,20 @@ class Client:
             if e.code() == grpc.StatusCode.NOT_FOUND:
                 raise ProductNotFound(sku) from e
             raise RuntimeError(f"catalog lookup failed: {e.code()}: {e.details()}") from e
-        return Product(sku=response.product.sku, name=response.product.name, unit_price_cents=response.product.unit_price_cents)
+        return _translate_product(response.product)
+
+    def list_products(self) -> list[Product]:
+        products = []
+        try:
+            for response in self._stub.ListProducts(catalog_pb2.ListProductsRequest(), timeout=0.5):
+                products.append(_translate_product(response))
+        except grpc.RpcError as e:
+            raise RuntimeError(f"catalog list failed: {e.code()}: {e.details()}") from e
+        return products
 
     def close(self) -> None:
         self._channel.close()
+
+
+def _translate_product(product: catalog_pb2.Product) -> Product:
+    return Product(sku=product.sku, name=product.name, unit_price_cents=product.unit_price_cents)

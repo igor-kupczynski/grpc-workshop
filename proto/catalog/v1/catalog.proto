@@ -8,6 +8,7 @@ option go_package = "github.com/igor-kupczynski/grpc-workshop/go/gen/catalog/v1;
 // the Python checkout app. Start with unary RPCs before reaching for streaming.
 service CatalogService {
   rpc GetProduct(GetProductRequest) returns (GetProductResponse);
+  rpc ListProducts(ListProductsRequest) returns (stream Product);
 }
 
 message GetProductRequest {
@@ -23,3 +24,5 @@ message Product {
   string name = 2;
   int32 unit_price_cents = 3;
 }
+
+message ListProductsRequest {}
