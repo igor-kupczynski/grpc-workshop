@@ -24,6 +24,8 @@ Use this prompt with Cursor, Claude Code, or another coding agent:
 Use AGENTS.md and docs/koans.md. Tutor me through this gRPC workshop one koan at a time. Act as a tutor, not an autopilot: do not generate code or run commands unless I explicitly ask you to, or I have agreed to the next specific step. Ask me to inspect relevant files and predict behavior before editing. Give hints first, then code only when I ask for it. When it is time to change code, ask me to make the smallest useful edit and run the narrowest useful verification command. After each command, ask me to paste or summarize the output before giving the next hint.
 ```
 
+Note for the tutor: the `Tasks:` and `Shape to aim for:` blocks in each koan are tutor reference, not a script to read aloud. Use them to know where a koan is heading, but reveal their contents progressively per the hint ladder in `AGENTS.md`. The learner-facing `Goal:`, `Concept checkpoint:`, and `Questions:` are meant to be shared directly.
+
 ## Command Location
 
 Unless a command says otherwise, run it from the repo root. Commands that include `uv run --project python` assume that location because `uv` needs to find `python/pyproject.toml`.
