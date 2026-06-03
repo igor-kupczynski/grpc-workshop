@@ -11,6 +11,7 @@ import (
 	"github.com/igor-kupczynski/grpc-workshop/go/internal/catalog"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/reflection"
 	"google.golang.org/grpc/status"
 )
 
@@ -43,6 +44,7 @@ func Serve(address string) error {
 
 	srv := grpc.NewServer()
 	catalogv1.RegisterCatalogServiceServer(srv, &Server{})
+	reflection.Register(srv)
 
 	return srv.Serve(lis)
 }
